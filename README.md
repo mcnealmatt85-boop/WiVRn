@@ -13,6 +13,9 @@
 > **Please note:** these fixes were written with AI assistance and have been tested on one Steam Frame setup. The official project
 > does not accept AI-generated code, so these changes will not be offered upstream.
 >
+> > **New to this?** Follow the [step-by-step install guide](INSTALL.md).
+>
+>
 > **Installing:** download both files from this fork's [latest release](https://github.com/mcnealmatt85-boop/WiVRn/releases/latest).
 > The headset client and the PC server must come from the same release.
 > - **Steam Frame:** extract `wivrn-frame-client.zip`, then in Dolphin right-click `bin/wivrn` → *Add to Steam*.
