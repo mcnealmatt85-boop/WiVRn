@@ -2,13 +2,16 @@
 > **This is an unofficial fork of [WiVRn](https://github.com/WiVRn/WiVRn), maintained by [mcnealmatt85-boop](https://github.com/mcnealmatt85-boop).
 > It is not affiliated with or supported by the WiVRn developers. Please don't report problems with this fork to the official project.**
 >
-> **What's different:** one fix for the Steam Frame. In the WiVRn lobby, the hands and controller lasers appear doubled
-> (official issue [#1140](https://github.com/WiVRn/WiVRn/issues/1140)). This fork submits each eye of the lobby's
-> overlay layer from its own swapchain, which removes the doubling. Everything else is the official code, kept in sync
-> with upstream.
+> **What's different:** everything is the official code, kept in sync with upstream, plus two fixes:
+> - **Steam Frame lobby:** the hands and controller lasers appear doubled in the WiVRn lobby
+>   (official issue [#1140](https://github.com/WiVRn/WiVRn/issues/1140)). This fork submits each eye of the lobby's
+>   overlay layer from its own swapchain, which removes the doubling.
+> - **Stopping Steam games:** many Steam games ignore WiVRn's request to quit and crash when the session is cut off.
+>   When a Steam VR game hasn't quit 10 seconds after you press Stop, this fork closes it through Steam's own launcher
+>   process instead.
 >
-> **Please note:** the fix was written with AI assistance and has been tested on one Steam Frame. The official project
-> does not accept AI-generated code, so this change will not be offered upstream.
+> **Please note:** these fixes were written with AI assistance and have been tested on one Steam Frame setup. The official project
+> does not accept AI-generated code, so these changes will not be offered upstream.
 >
 > **Installing:** download both files from this fork's [latest release](https://github.com/mcnealmatt85-boop/WiVRn/releases/latest).
 > The headset client and the PC server must come from the same release.

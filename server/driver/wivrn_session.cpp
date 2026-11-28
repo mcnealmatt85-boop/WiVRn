@@ -26,9 +26,11 @@
 #include "driver/app_pacer.h"
 #include "driver/xrt_cast.h"
 #include "server/ipc_server.h"
+#include "utils/flatpak.h"
 #include "utils/load_icon.h"
 #include "utils/method.h"
 #include "utils/scoped_lock.h"
+#include "utils/steam_info.h"
 #include "utils/wivrn_trace.h"
 
 #include "audio/audio_setup.h"
@@ -56,8 +58,12 @@
 #include <chrono>
 #include <magic_enum.hpp>
 #include <multi/comp_multi_interface.h>
+#include <spawn.h>
 #include <stdexcept>
 #include <string.h>
+#include <sys/wait.h>
+#include <thread>
+#include <unistd.h>
 #include <utility>
 #include <vulkan/vulkan.h>
 
@@ -1330,6 +1336,51 @@ void wivrn_session::reconnect(std::stop_token stop)
 	}
 }
 
+namespace
+{
+// Steam games run under Steam's "reaper" helper rather than as children of WiVRn, and many of
+// them ignore the OpenXR exit request. Terminate the reaper of any installed Steam VR game so the
+// game closes cleanly instead of crashing when its session is lost.
+void terminate_steam_vr_games()
+{
+	std::string ids;
+	try
+	{
+		for (auto & installation: wivrn::steam::find_installations())
+			for (auto & app: installation.list_applications())
+				ids += (ids.empty() ? "" : "|") + std::to_string(app.appid);
+	}
+	catch (std::exception & e)
+	{
+		U_LOG_W("Unable to list Steam applications: %s", e.what());
+		return;
+	}
+	if (ids.empty())
+		return;
+
+	std::vector<std::string> args;
+	if (wivrn::is_flatpak())
+		args = {"flatpak-spawn", "--host"};
+	// "[S]" stops the pattern from matching the command line of pkill or flatpak-spawn itself
+	args.insert(args.end(), {"pkill", "-TERM", "-f", "[S]teamLaunch AppId=(" + ids + ")( |$)"});
+
+	std::thread([args = std::move(args)]() mutable {
+		std::vector<char *> argv;
+		for (auto & arg: args)
+			argv.push_back(arg.data());
+		argv.push_back(nullptr);
+
+		pid_t pid;
+		if (int err = posix_spawnp(&pid, argv[0], nullptr, nullptr, argv.data(), environ))
+		{
+			U_LOG_W("Failed to run %s: %s", argv[0], strerror(err));
+			return;
+		}
+		waitpid(pid, nullptr, 0);
+	}).detach();
+}
+} // namespace
+
 void wivrn_session::stop_application(std::optional<uint32_t> id, int64_t timeout_ns)
 {
 	assert(mnd_ipc_server);
@@ -1398,6 +1449,7 @@ void wivrn_session::poll_session_loss()
 			if (t.ics.client_state.id == it->first)
 			{
 				U_LOG_I("Terminating %s", t.ics.client_state.info.application_name);
+				terminate_steam_vr_games();
 				xrt_syscomp_notify_lost(system_compositor, t.ics.xc);
 				break;
 			}
