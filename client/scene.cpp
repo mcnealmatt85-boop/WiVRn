@@ -163,6 +163,86 @@ void scene::render_world(
 	beman::inplace_vector::inplace_vector<XrCompositionLayerProjectionView, layer::max_views> composition_layer_color;
 	beman::inplace_vector::inplace_vector<XrCompositionLayerDepthInfoKHR, layer::max_views> composition_layer_depth;
 
+	if (application::get_hmd_traits().split_eye_swapchains and views.size() > 1)
+	{
+		// One single-layer swapchain per eye, each rendered in its own pass (#1140)
+		for (auto && [index, view]: utils::enumerate(views))
+		{
+			xr::swapchain & color_swapchain = get_swapchain(swapchain_format, width, height, 1, 1);
+			int color_image_index = color_swapchain.acquire();
+			vk::Image color_image = color_swapchain.image(color_image_index);
+			color_swapchain.wait();
+
+			XrSwapchain depth_swapchain_id = XR_NULL_HANDLE;
+			vk::Image depth_image{};
+			if (keep_depth_buffer)
+			{
+				xr::swapchain & depth_swapchain = get_swapchain(depth_format, width, height, 1, 1);
+				int depth_image_index = depth_swapchain.acquire();
+				depth_image = depth_swapchain.image(depth_image_index);
+				depth_swapchain.wait();
+				depth_swapchain_id = depth_swapchain;
+			}
+
+			frames.push_back({
+			        .projection = projection_matrix(view.fov, constants::lobby::near_plane),
+			        .view = view_matrix(view.pose),
+			});
+
+			composition_layer_color.push_back({
+			        .type = XR_TYPE_COMPOSITION_LAYER_PROJECTION_VIEW,
+			        .pose = view.pose,
+			        .fov = view.fov,
+			        .subImage = {
+			                .swapchain = color_swapchain,
+			                .imageRect = {
+			                        .offset = {0, 0},
+			                        .extent = {(int)width, (int)height},
+			                },
+			                .imageArrayIndex = 0,
+			        },
+			});
+
+			if (keep_depth_buffer)
+			{
+				composition_layer_depth.push_back({
+				        .type = XR_TYPE_COMPOSITION_LAYER_DEPTH_INFO_KHR,
+				        .subImage = {
+				                .swapchain = depth_swapchain_id,
+				                .imageRect = {
+				                        .offset = {0, 0},
+				                        .extent = {(int)width, (int)height},
+				                },
+				                .imageArrayIndex = 0,
+				        },
+				        .minDepth = 0,
+				        .maxDepth = 1,
+				        .nearZ = std::bit_cast<float>(0x7f800000), // infinity
+				        .farZ = constants::lobby::near_plane,
+				});
+			}
+
+			renderer->render(
+			        world,
+			        {clear_color.r, clear_color.g, clear_color.b, clear_color.a},
+			        layer_mask,
+			        vk::Extent2D{width, height},
+			        swapchain_format,
+			        depth_format,
+			        color_image,
+			        depth_image,
+			        std::span(frames).subspan(index, 1),
+			        render_debug_draws);
+		}
+
+		add_projection_layer(
+		        XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT,
+		        space,
+		        composition_layer_color,
+		        composition_layer_depth);
+		return;
+	}
+
 	auto [color_swapchain, color_image] = [&]() -> std::tuple<XrSwapchain, vk::Image> {
 		xr::swapchain & color_swapchain = get_swapchain(swapchain_format, width, height, 1, views.size());
 

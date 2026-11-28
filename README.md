@@ -1,3 +1,21 @@
+> [!IMPORTANT]
+> **This is an unofficial fork of [WiVRn](https://github.com/WiVRn/WiVRn), maintained by [mcnealmatt85-boop](https://github.com/mcnealmatt85-boop).
+> It is not affiliated with or supported by the WiVRn developers. Please don't report problems with this fork to the official project.**
+>
+> **What's different:** one fix for the Steam Frame. In the WiVRn lobby, the hands and controller lasers appear doubled
+> (official issue [#1140](https://github.com/WiVRn/WiVRn/issues/1140)). This fork submits each eye of the lobby's
+> overlay layer from its own swapchain, which removes the doubling. Everything else is the official code, kept in sync
+> with upstream.
+>
+> **Please note:** the fix was written with AI assistance and has been tested on one Steam Frame. The official project
+> does not accept AI-generated code, so this change will not be offered upstream.
+>
+> **Installing:** download both files from this fork's [latest release](https://github.com/mcnealmatt85-boop/WiVRn/releases/latest).
+> The headset client and the PC server must come from the same release.
+> - **Steam Frame:** extract `wivrn-frame-client.zip`, then in Dolphin right-click `bin/wivrn` → *Add to Steam*.
+>   In Steam, set its Compatibility to *Steam Linux Runtime 4 (ARM64)*.
+> - **Linux PC:** `flatpak install --user ./wivrn-server.flatpak`, then run `flatpak run io.github.wivrn.wivrn`.
+
 <h1 align="center"> WiVRn </h1>
 
 <div align="center">

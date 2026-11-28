@@ -54,7 +54,8 @@ public:
 	bool bind_simple_controller = true;
 	bool hand_interaction_grip_surface = true;
 	bool pico_face_tracker = false;
-	bool discard_frame = true; // can do xrBeginFrame twice to discard the first one
+	bool discard_frame = true;         // can do xrBeginFrame twice to discard the first one
+	bool split_eye_swapchains = false; // submit each view of a projection layer from its own swapchain instead of an array swapchain
 	bool usb_net = false;
 	std::unordered_map<std::string, std::string> override_shader;
 	std::unordered_set<std::string> blacklisted_extensions;

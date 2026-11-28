@@ -262,6 +262,10 @@ void hmd_traits::init()
 
 	// frame: always returns 0,0
 	blacklisted_extensions.insert(XR_META_FOVEATION_EYE_TRACKED_EXTENSION_NAME);
+
+	// frame: with array swapchains, the right eye of a second, alpha-blended projection
+	// layer (lobby hands and rays) shows the left eye's image (#1140)
+	split_eye_swapchains = true;
 #endif
 
 	spdlog::info("HMD traits initialized");
